@@ -247,32 +247,58 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		});
 	}
 
+
 	function doFiltering(data = []) {
 		const { from, to, search, status } = filter;
 
 		const isSearchFilterActive = Boolean(search);
 		const isDateFilterActive = Boolean(from && to);
 
-		const lowerText = String(search).toLowerCase() || "";
-		const startDate = isDateFilterActive ? new Date(from).getTime() : null;
-		const endDate = isDateFilterActive ? new Date(to).getTime() : null;
+		const lowerText = String(search).toLowerCase();
 
-		const searchableFields = ["client_id", "client_name", "phone_number", "main_project", "sub_project", "reference_id", "reference_name", "follow_ups", "follow_ups_initials", "quote", "status", "notes", "entry_by_name"];
+		const startDate = isDateFilterActive
+			? new Date(from).getTime()
+			: null;
 
-		const _filtered = [];
+		const endDate = isDateFilterActive
+			? new Date(to).getTime()
+			: null;
 
-		data.forEach((fe) => {
-			fe.follow_ups_data.forEach((fe1) => {
-				if (fe1.employment_status !== "Inactive") {
-					_filtered.push(fe);
-				}
-			});
-		});
+		const searchableFields = [
+			"client_id",
+			"client_name",
+			"phone_number",
+			"main_project",
+			"sub_project",
+			"reference_id",
+			"reference_name",
+			"follow_ups",
+			"follow_ups_initials",
+			"quote",
+			"status",
+			"notes",
+			"entry_by_name"
+		];
 
-		return _filtered.filter((f) => {
+		return data.filter((f) => {
+
+			// Keep inquiry if it has at least one active follow-up
+			const hasActiveFollowUp = f.follow_ups_data?.some(
+				(user) => user.employment_status !== "Inactive"
+			);
+
+			if (!hasActiveFollowUp) return false;
+
 			if (isDateFilterActive) {
 				const entryTime = new Date(f.entry_date).getTime();
-				if (isNaN(entryTime) || entryTime < startDate || entryTime > endDate) return false;
+
+				if (
+					isNaN(entryTime) ||
+					entryTime < startDate ||
+					entryTime > endDate
+				) {
+					return false;
+				}
 			}
 
 			if (!isSearchFilterActive && main.isStatus && status) {
@@ -282,16 +308,22 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 			if (isSearchFilterActive) {
 				const match = searchableFields.some((s) => {
 					const value = f[s];
-					return value && String(value).toLowerCase().includes(lowerText);
+
+					return value &&
+						String(value).toLowerCase().includes(lowerText);
 				});
 
 				if (!match) return false;
-				if (main.isStatus && status && f.status !== status) return false;
+
+				if (main.isStatus && status && f.status !== status) {
+					return false;
+				}
 			}
 
 			return true;
 		});
 	}
+
 
 	function downloadQuotation(quotationId) {
 		const link = document.createElement("a");
@@ -409,15 +441,11 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					revised = array;
 				}
 
-				const _revisedCopy = [];
-
-				revisedCopy.forEach((fe) => {
-					fe.follow_ups_data.forEach((fe1) => {
-						if (fe1.employment_status !== "Inactive") {
-							_revisedCopy.push(fe);
-						}
-					});
-				});
+				const _revisedCopy = revisedCopy.filter((fe) =>
+					fe.follow_ups_data?.some(
+						(fe1) => fe1.employment_status !== "Inactive"
+					)
+				);
 
 				const merged = mergeInquiriesAndNotesById(revised);
 				const revisedStatuses = calculateStatusCounts(_revisedCopy);
@@ -433,15 +461,11 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					});
 				});
 
-				const _filtered = [];
-
-				filtered.forEach((fe) => {
-					fe.follow_ups_data.forEach((fe1) => {
-						if (fe1.employment_status !== "Inactive") {
-							_filtered.push(fe);
-						}
-					});
-				});
+				const _filtered = filtered.filter((fe) =>
+					fe.follow_ups_data?.some(
+						(fe1) => fe1.employment_status !== "Inactive"
+					)
+				);
 
 				setInquiries({ copy: revisedCopy, data: _filtered });
 				setMain((s) => ({ ...s, revisedStatuses, inactiveUsers }));

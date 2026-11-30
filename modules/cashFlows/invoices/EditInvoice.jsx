@@ -555,7 +555,7 @@ export default function EditInvoice({ project, reload, unmount }) {
 		}
 
 		return (
-			<div className="flex flex-col w-full h-fit p-3 justify-start items-center rounded logo-green-border logo-green-background-transparent-01 text-black">
+			<div className="flex flex-col w-full h-38 p-3 justify-start items-center rounded logo-green-border logo-green-background-transparent-01 text-black">
 				<span className="w-full text-left font-medium-12 logo-green-text">Billed By</span>
 				<span className="w-full text-left font-medium-14">{name}</span>
 				<div className="w-full text-left font-regular-10">
@@ -633,13 +633,17 @@ export default function EditInvoice({ project, reload, unmount }) {
 			imageSource = "../cs.png";
 		}
 
+		if (main.firm.id === "AC05") {
+			imageSource = "../asurvyn.png";
+		}
+
 		return (
 			<div className="flex w-1/2 h-full justify-center items-center" id="invoiceWrapper">
 				<div className="flex flex-col w-full h-full px-4 py-2 space-y-4 justify-start items-center overflow-y-auto bg-white" id="invoiceBody">
 					<div className="flex w-full justify-between items-center bg-white">
 						{uiInvoice()}
 						<div className="flex w-full justify-end items-center">
-							<img src={imageSource} width="55" height="75" />
+							<img src={imageSource} width={main.firm.id === "AC05" ? 134 : 55} height={main.firm.id === "AC05" ? 101 : 75} />
 						</div>
 					</div>
 					<div className="flex w-full space-x-5 justify-between items-start">

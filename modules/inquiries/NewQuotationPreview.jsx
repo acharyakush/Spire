@@ -106,14 +106,14 @@ export default function NewQuotaionPreview({ inquiry, quotation, reload, unmount
 
 		try {
 			/* -------- PREPEND IMAGE PAGE 1 -------- */
-			await addImagePage(pdf, "/quotation-page-1.jpg");
+			// await addImagePage(pdf, "/quotation-page-1.jpg");
 
 			/* -------- PREPEND IMAGE PAGE 2 -------- */
-			pdf.addPage();
-			await addImagePage(pdf, "/quotation-page-2.jpg");
+			// pdf.addPage();
+			// await addImagePage(pdf, "/quotation-page-2.jpg");
 
 			/* -------- INVOICE STARTS -------- */
-			pdf.addPage();
+			// pdf.addPage();
 
 			invoiceBody.style.height = "auto";
 			invoiceBody.style.overflow = "visible";

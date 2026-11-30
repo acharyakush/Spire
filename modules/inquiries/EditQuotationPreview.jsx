@@ -106,14 +106,14 @@ export default function EditQuotaionPreview({ inquiry, quotation, reload, unmoun
 			/* ================= PREPEND IMAGE PAGES ================= */
 
 			// Page 1
-			await addImagePage(pdf, "/quotation-page-1.jpg");
+			// await addImagePage(pdf, "/quotation-page-1.jpg");
 
 			// Page 2
-			pdf.addPage();
-			await addImagePage(pdf, "/quotation-page-2.jpg");
+			// pdf.addPage();
+			// await addImagePage(pdf, "/quotation-page-2.jpg");
 
 			// Invoice starts on a NEW page
-			pdf.addPage();
+			// pdf.addPage();
 
 			/* ======================================================= */
 
