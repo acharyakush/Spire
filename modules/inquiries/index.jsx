@@ -49,7 +49,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		status: presetStatus ? String(presetStatus).replace("MySpace", "") : "Open",
 	});
 
-	const [inquiries, setInquiries] = useState({ copy: [], data: [] });
+	const [inquiries, setInquiries] = useState({ copy: [], copyUnfiltered: [], data: [] });
 
 	const [main, setMain] = useState({
 		isLoading: false,
@@ -58,6 +58,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		selectedInquiryForNotes: {},
 		selectedInquiryForStatusChange: {},
 		sort: { column: "", isAscending: false },
+		inactiveUsers: [],
 	});
 
 	const [mounted, setMounted] = useState({
@@ -106,7 +107,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 	const sortedInquiries = useMemo(() => {
 		const { column, isAscending } = main.sort;
 
-		return [...inquiries.data].sort((a, b) => {
+		return [...inquiries.data].filter((f) => f.follow_ups).sort((a, b) => {
 			const aNextFollowUp = new Date(a.next_follow_up_on);
 			const bNextFollowUp = new Date(b.next_follow_up_on);
 
@@ -258,7 +259,17 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 
 		const searchableFields = ["client_id", "client_name", "phone_number", "main_project", "sub_project", "reference_id", "reference_name", "follow_ups", "follow_ups_initials", "quote", "status", "notes", "entry_by_name"];
 
-		return data.filter((f) => {
+		const _filtered = [];
+
+		data.forEach((fe) => {
+			fe.follow_ups_data.forEach((fe1) => {
+				if (fe1.employment_status !== "Inactive") {
+					_filtered.push(fe);
+				}
+			});
+		});
+
+		return _filtered.filter((f) => {
 			if (isDateFilterActive) {
 				const entryTime = new Date(f.entry_date).getTime();
 				if (isNaN(entryTime) || entryTime < startDate || entryTime > endDate) return false;
@@ -340,8 +351,6 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 
 					let phoneNumber = obj.phone_number;
 
-					if (obj.client_id === "CN000237") debugger;
-
 					const client = supportData.clients.find((f) => f.id === obj.client_id);
 					const quotation = response.data.quotations_services.find((f) => f.quotation_id === obj.quotation_id);
 
@@ -400,12 +409,42 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					revised = array;
 				}
 
+				const _revisedCopy = [];
+
+				revisedCopy.forEach((fe) => {
+					fe.follow_ups_data.forEach((fe1) => {
+						if (fe1.employment_status !== "Inactive") {
+							_revisedCopy.push(fe);
+						}
+					});
+				});
+
 				const merged = mergeInquiriesAndNotesById(revised);
-				const revisedStatuses = calculateStatusCounts(revisedCopy);
+				const revisedStatuses = calculateStatusCounts(_revisedCopy);
 				const filtered = doFiltering(merged);
 
-				setInquiries({ copy: revisedCopy, data: filtered });
-				setMain((s) => ({ ...s, revisedStatuses }));
+				const inactiveUsers = [];
+
+				filtered.forEach((fe) => {
+					fe.follow_ups_data.forEach((fe1) => {
+						if (fe1.employment_status === "Inactive") {
+							if (!inactiveUsers.includes(fe1.id)) inactiveUsers.push(fe1.id);
+						}
+					});
+				});
+
+				const _filtered = [];
+
+				filtered.forEach((fe) => {
+					fe.follow_ups_data.forEach((fe1) => {
+						if (fe1.employment_status !== "Inactive") {
+							_filtered.push(fe);
+						}
+					});
+				});
+
+				setInquiries({ copy: revisedCopy, data: _filtered });
+				setMain((s) => ({ ...s, revisedStatuses, inactiveUsers }));
 			}
 		} catch (error) {
 			MyGlobal.HandleErrors(error, thisView + " > getInquiries()");

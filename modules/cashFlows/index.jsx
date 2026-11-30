@@ -176,6 +176,12 @@ export default function CashFlows({ presetStatus, setModuleProps }) {
 				object.textColour = "blue-text";
 				object.transparentBackground = "blue-background-transparent-01";
 				break;
+			case 4:
+				object.background = "green-background";
+				object.border = "green-border";
+				object.textColour = "green-text";
+				object.transparentBackground = "green-background-transparent-01";
+				break;
 		}
 
 		return object;
@@ -509,7 +515,7 @@ export default function CashFlows({ presetStatus, setModuleProps }) {
 						<Badge value={`Total ${main.totalInvoicesAmount}`} />
 					</div>
 				</div>
-				<div className="flex w-full space-x-32 justify-between items-center">{uiInvoicesBlock()}</div>
+				<div className="flex w-full space-x-10 justify-between items-start">{uiInvoicesBlock()}</div>
 			</div>
 		);
 	}
@@ -526,7 +532,7 @@ export default function CashFlows({ presetStatus, setModuleProps }) {
 				<div className={`flex flex-col w-full justify-between items-center rounded shadow cursor-pointer ${aesthetics.transparentBackground} ${aesthetics.border}`} onClick={() => setInvoiceByFirm({ id: m.id, name: m.name })}>
 					<div className={`flex flex-col w-full p-5 space-y-2.5 justify-center items-center ${aesthetics.textColour}`}>
 						<div className="flex space-x-1 justify-center items-center">
-							<span className="font-bold-24">
+							<span className="font-bold-18">
 								{generatedInvoices} / {totalInvoices}
 							</span>
 						</div>
@@ -713,7 +719,7 @@ export default function CashFlows({ presetStatus, setModuleProps }) {
 						<Badge value={`Total ${main.totalRvAmount}`} />
 					</div>
 				</div>
-				<div className="flex w-full space-x-32 justify-between items-center">{uiRVsBlock()}</div>
+				<div className="flex w-full space-x-12 justify-between items-start">{uiRVsBlock()}</div>
 			</div>
 		);
 	}
@@ -732,7 +738,7 @@ export default function CashFlows({ presetStatus, setModuleProps }) {
 				<div className={`flex flex-col w-full justify-between items-center rounded shadow cursor-pointer ${aesthetics.transparentBackground} ${aesthetics.border}`} onClick={() => setRvByFirm({ id: m.id, name: m.name })}>
 					<div className={`flex flex-col w-full p-5 space-y-2.5 justify-center items-center ${aesthetics.textColour}`}>
 						<div className="flex space-x-1 justify-center items-center">
-							<span className="font-bold-24">{totalRv.length}</span>
+							<span className="font-bold-18">{totalRv.length}</span>
 						</div>
 					</div>
 					<span className={`w-full p-2 text-center tracking-widest ${aesthetics.background} font-medium-10 text-white`}>{m.name}</span>

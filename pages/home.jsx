@@ -13,7 +13,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { faSignOut, faSun, faUserCircle, faUserClock, faUserGroup } from "@fortawesome/free-solid-svg-icons";
 import { clearAllUserData } from "@/utilities/myGlobal";
-import Projects from "@/modules/projects/Index2";
 
 const DynamicMySpace = dynamic(() => import("./mySpace"), { ssr: false });
 const DynamicTodos = dynamic(() => import("@/modules/todo/Index"), { ssr: false });
