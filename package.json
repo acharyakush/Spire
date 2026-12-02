@@ -23,7 +23,7 @@
 		"dotenv": "^17.4.2",
 		"dragula": "^3.7.3",
 		"html2canvas": "^1.4.1",
-		"html2canvas-pro": "^2.0.2",
+		"html2canvas-pro": "^2.6.6",
 		"jspdf": "^4.2.0",
 		"multer": "^2.0.2",
 		"mysql2": "^3.18.2",

@@ -23,7 +23,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Transactions } from "../../../modals/invoices/Transactions";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { faCalendar, faCheck, faChevronRight, faCoins, faFileDownload, faFileExcel, faIndustry, faMultiply, faSearch, faSortAmountAsc, faSortAmountDesc } from "@fortawesome/free-solid-svg-icons";
-import { InvoicesHeaders } from "@/utilities/headers";
+import { InvoicesHeaders, InvoicesHeaders2 } from "@/utilities/headers";
 
 export default function Invoices({ presetStatus, unmount }) {
 	// Business Logic
@@ -190,6 +190,16 @@ export default function Invoices({ presetStatus, unmount }) {
 		setApi((s) => ({ ...s, projects: filteredData }));
 	}
 
+	function parseDMY(dateStr, { emptyValue = Infinity } = {}) {
+		if (dateStr == null || String(dateStr).trim() === "") {
+			return emptyValue;
+		}
+
+		const [day, month, year] = String(dateStr).trim().split("/").map(Number);
+		// Month is 0-indexed in Date.UTC; use UTC to avoid local DST shifts
+		return Date.UTC(year, month - 1, day);
+	}
+
 	function doSorting() {
 		return (
 			api.projects
@@ -198,41 +208,41 @@ export default function Invoices({ presetStatus, unmount }) {
 				.sort((a, b) => {
 					const { column, isAscending } = main.sort;
 
-					if (column == InvoicesHeaders.Id && isAscending) {
+					if (column == InvoicesHeaders2.ProjectId && isAscending) {
 						return a.id.localeCompare(b.id);
-					} else if (column == InvoicesHeaders.Id && !isAscending) {
+					} else if (column == InvoicesHeaders2.ProjectId && !isAscending) {
 						return b.id.localeCompare(a.id);
-					} else if (column == InvoicesHeaders.Company && isAscending) {
+					} else if (column == InvoicesHeaders2.Company && isAscending) {
 						return a.company_name.localeCompare(b.company_name);
-					} else if (column == InvoicesHeaders.Company && !isAscending) {
+					} else if (column == InvoicesHeaders2.Company && !isAscending) {
 						return b.company_name.localeCompare(a.company_name);
-					} else if (column == InvoicesHeaders.MainProject && isAscending) {
+					} else if (column == InvoicesHeaders2.Projects && isAscending) {
 						return a.main_project_name.localeCompare(b.main_project_name);
-					} else if (column == InvoicesHeaders.MainProject && !isAscending) {
+					} else if (column == InvoicesHeaders2.Projects && !isAscending) {
 						return b.main_project_name.localeCompare(a.main_project_name);
-					} else if (column == InvoicesHeaders.SubProject && isAscending) {
-						return a.sub_project_name.localeCompare(b.sub_project_name);
-					} else if (column == InvoicesHeaders.SubProject && !isAscending) {
-						return b.sub_project_name.localeCompare(a.sub_project_name);
-					} else if (column == InvoicesHeaders.CreatedAt && isAscending) {
-						return a.receipt_date - b.receipt_date;
-					} else if (column == InvoicesHeaders.CreatedAt && !isAscending) {
-						return b.receipt_date - a.receipt_date;
-					} else if (column == InvoicesHeaders.DueDate && isAscending) {
-						return a.due_date - b.due_date;
-					} else if (column == InvoicesHeaders.DueDate && !isAscending) {
-						return b.due_date - a.due_date;
-					} else if (column == InvoicesHeaders.Amount && isAscending) {
+					} else if (column == InvoicesHeaders2.CreatedAt && isAscending) {
+						return parseDMY(a.receipt_date) - parseDMY(b.receipt_date);
+					} else if (column == InvoicesHeaders2.CreatedAt && !isAscending) {
+						return parseDMY(b.receipt_date) - parseDMY(a.receipt_date);
+					} else if (column == InvoicesHeaders2.DueDate && isAscending) {
+						return parseDMY(a.invoice_due_date) - parseDMY(b.invoice_due_date);
+					} else if (column == InvoicesHeaders2.DueDate && !isAscending) {
+						return parseDMY(b.invoice_due_date) - parseDMY(a.invoice_due_date);
+					} else if (column == InvoicesHeaders2.Amount && isAscending) {
 						return a.amount - b.amount;
-					} else if (column == InvoicesHeaders.Amount && !isAscending) {
+					} else if (column == InvoicesHeaders2.Amount && !isAscending) {
 						return b.amount - a.amount;
-					} else if (column == InvoicesHeaders.AmountReceived && isAscending) {
+					} else if (column == InvoicesHeaders2.AmountReceived && isAscending) {
 						return a.amount_received - b.amount_received;
-					} else if (column == InvoicesHeaders.AmountReceived && !isAscending) {
+					} else if (column == InvoicesHeaders2.AmountReceived && !isAscending) {
 						return b.amount_received - a.amount_received;
-					} else if (column == InvoicesHeaders.InvoiceId && isAscending) {
+					} else if (column == InvoicesHeaders2.AmountPending && isAscending) {
+						return a.amount_pending - b.amount_pending;
+					} else if (column == InvoicesHeaders2.AmountPending && !isAscending) {
+						return b.amount_pending - a.amount_pending;
+					} else if (column == InvoicesHeaders2.InvoiceId && isAscending) {
 						return a.status.localeCompare(b.status);
-					} else if (column == InvoicesHeaders.InvoiceId && !isAscending) {
+					} else if (column == InvoicesHeaders2.InvoiceId && !isAscending) {
 						return b.status.localeCompare(a.status);
 					} else {
 						return b.id.localeCompare(a.id);
@@ -355,11 +365,16 @@ export default function Invoices({ presetStatus, unmount }) {
 							subProjectName = subProject.name;
 						}
 
+						let clientName = "";
+						const objClient = response.data?.clients?.find((f) => f.id === m.client_id);
+						if (objClient) clientName = objClient?.name;
+
 						return {
 							...m,
 							amount: invoiceAmount,
 							amount_pending: amountPending,
 							amount_received: amountReceived,
+							client_name: clientName,
 							company_name: companyName,
 							receipt_date: invoiceCreatedAt,
 							receipt_date_time: invoiceCreatedAtTime,
@@ -508,11 +523,12 @@ export default function Invoices({ presetStatus, unmount }) {
 	}
 
 	function uiHeaders() {
-		return Object.values(InvoicesHeaders).map((m, i) => {
+		return Object.values(InvoicesHeaders2).map((m, i) => {
 			const showSortArrow = m == main.sort.column ? "block" : "hidden";
+			const width = [3, 4, 5, 6, 7, 9].includes(i) ? "w-[10%]" : "w-[14.28%]";
 
 			return (
-				<span className="flex w-[9.09%] space-x-2 justify-center items-center cursor-pointer text-white font-medium-10" key={i} onClick={() => setSort(m)}>
+				<span className={`flex ${width} space-x-2 justify-center items-center cursor-pointer text-white font-medium-10`} key={i} onClick={() => setSort(m)}>
 					<span>{m}</span>
 					<span className={showSortArrow}>{uiSortArrows(m)}</span>
 				</span>
@@ -559,8 +575,24 @@ export default function Invoices({ presetStatus, unmount }) {
 		}
 	}
 
+	function getStatusSeverityBackground2(value) {
+		switch (true) {
+			case value == 0:
+				return "green-background";
+			case value > 0: case value < 0:
+				return "red-background";
+			default:
+				return "gray-background";
+		}
+	}
+
 	function uiRows(row, i) {
-		const style = `flex flex-wrap w-[9.09%] min-h-9 justify-center items-center text-center`;
+		const style = `flex h-[50px] justify-center items-center text-center`;
+		const style2 = `flex w-full justify-center items-center text-center`;
+		const childStyle = "flex w-full justify-center items-center font-normal text-sm";
+
+		const parentLabelStyle = childStyle + " font-bold-12";
+		const childLabelStyle = childStyle + " gray-text";
 
 		const id = MyGlobal.HighlightText(row.id, main.filter.find);
 
@@ -587,31 +619,48 @@ export default function Invoices({ presetStatus, unmount }) {
 		const hideGenerateButton = ["PJ000018", "PJ000016", "PJ000015", "PJ000012", "PJ000011", "PJ000010", "PJ000009", "PJ000004", "PJ000003", "PJ000002", "PJ000034", "PJ000024", "PJ000026"].includes(row.id);
 		const showDownloadButton = row.invoice_id ? "cursor-pointer visible primary-text" : "invisible";
 
+		// New UI
+		const fancyRightBorderStyle = "absolute w-3 h-[50px] rounded-tr-full rounded-br-full " + getStatusSeverityBackground2(row.amount_pending) + " -left-1";
+		const background = row.amount_pending != 0 ? "red-background-transparent-01" : "green-background-transparent-01";
+		const wrapper = `flex w-full py-3 justify-center items-center ${background} bottom-border font-regular-11 black-text`;
+
 		return (
-			<div className="flex w-full justify-center items-center contrast-background bottom-border font-regular-10 black-text" key={i}>
-				<span className={style} dangerouslySetInnerHTML={{ __html: id }} />
-				<span className={style} dangerouslySetInnerHTML={{ __html: companyName }} />
-				<span className={style} dangerouslySetInnerHTML={{ __html: mainProjectName }} />
-				<span className={style} dangerouslySetInnerHTML={{ __html: subProjectName }} />
-				<span className={`${style} cursor-help primary-text`}>
+			<div className={wrapper} key={i}>
+				<div className={`${style} w-[14.28%]! cursor-help primary-text relative`}>
+					<span className={fancyRightBorderStyle} />
+					<span className={`${style2} w-[14.28%]!`} dangerouslySetInnerHTML={{ __html: id }} />
+				</div>
+				<div className={`${style} w-[14.28%]!`}>
+					<div className={`${parentLabelStyle} flex-col -space-y-1`}>
+						<span className={`${style2} text-sm font-semibold`} dangerouslySetInnerHTML={{ __html: companyName }} />
+						<span className={`${style2} text-sm gray-text font-normal`} dangerouslySetInnerHTML={{ __html: row.client_name }} />
+					</div>
+				</div>
+				<div className={`${style} w-[14.28%]!`}>
+					<div className={`${parentLabelStyle} flex-col -space-y-1`}>
+						<span className={`${parentLabelStyle} text-sm! font-semibold!`} dangerouslySetInnerHTML={{ __html: subProjectName }} />
+						<span className={childLabelStyle} dangerouslySetInnerHTML={{ __html: mainProjectName }} /></div>
+				</div>
+
+				<span className={`${style} w-[10%]! cursor-help primary-text`}>
 					<Tippy animation="shift-away" content={<Tooltip text={row.receipt_date_time} />} disabled={!row.receipt_date} placement="bottom">
-						<span className={style}>{row.receipt_date}</span>
+						<span className={style2}>{row.receipt_date}</span>
 					</Tippy>
 				</span>
-				<span className={`${style} cursor-help primary-text`}>
+				<span className={`${style} w-[10%]! cursor-help primary-text`}>
 					<Tippy animation="shift-away" content={<Tooltip text={row.invoice_due_date_time} />} disabled={!row.invoice_due_date} placement="bottom">
-						<span className={style}>{row.invoice_due_date}</span>
+						<span className={style2}>{row.invoice_due_date}</span>
 					</Tippy>
 				</span>
-				<span className={style} dangerouslySetInnerHTML={{ __html: amount }} />
-				<span className={style} dangerouslySetInnerHTML={{ __html: amountReceived }} />
-				<span className={style} dangerouslySetInnerHTML={{ __html: amountPending }} />
+				<span className={`${style} w-[10%]!`} dangerouslySetInnerHTML={{ __html: amount }} />
+				<span className={`${style} w-[10%]!`} dangerouslySetInnerHTML={{ __html: amountReceived }} />
+				<span className={`${style} w-[10%]!`} dangerouslySetInnerHTML={{ __html: amountPending }} />
 				{hideGenerateButton ? (
-					<span className={style} />
+					<span className={`${style} w-[14.28%]!`} />
 				) : (
 					<Tippy animation="shift-away" content={<Tooltip text={generateInvoiceTooltip} />} disabled={!generateInvoiceTooltip} placement="bottom">
 						<span
-							className={`${style} cursor-pointer primary-text`}
+							className={`${style} w-[14.28%]! cursor-pointer primary-text`}
 							dangerouslySetInnerHTML={{ __html: invoiceId }}
 							onClick={() => {
 								if (row.invoice_id) {
@@ -627,7 +676,7 @@ export default function Invoices({ presetStatus, unmount }) {
 						/>
 					</Tippy>
 				)}
-				<span className={`${style} space-x-5`}>
+				<span className={`${style} w-[10%]! space-x-5`}>
 					<Tippy animation="shift-away" content={<Tooltip text="Download this invoice." />} placement="bottom">
 						<FontAwesomeIcon
 							className={showDownloadButton}

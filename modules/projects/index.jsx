@@ -16,9 +16,9 @@ import { TextInputNative2 } from "@/components/Inputs";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ProjectsHeaders, ProjectsHeaders2 } from "@/utilities/headers";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import { Menu, MenuButton, MenuItem, MenuItems, Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { EditStatus, DeleteProject, ProjectStatus } from "@/modals/projects/miscellaneous";
 import { AvatarCircle, Badge, BadgeSmall, Spinner, SpinnerSmall, Tooltip } from "@/components/Elements";
+import { Menu, MenuButton, MenuItem, MenuItems, Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { ApiEndpoints, BaseModules, DerivedModules, InquiriesWorkFrequency, Statuses } from "@/utilities/constants";
 import { faCalendar, faCheck, faCheckCircle, faChevronDown, faChevronLeft, faClock, faDownload, faFileExcel, faFilter, faFilterCircleXmark, faIndianRupee, faInfoCircle, faListUl, faMultiply, faPencil, faPlaneUp, faSearch, faSortAmountAsc, faSortAmountDesc, faTrash, faUserAlt } from "@fortawesome/free-solid-svg-icons";
 
@@ -411,24 +411,27 @@ export default function Projects({ presetStatus, setModuleProps }) {
 						};
 					});
 
+					const _revised = revised.filter((f) => {
+						if (f?.teams_data?.length === 1 && f?.teams_data?.[0]?.id === "A2") return false;
+						return true;
+					})
+
 					setApi({
 						notes: response.data.notes,
 						projects: {
-							copy: revised,
-							data: revised,
+							copy: _revised,
+							data: _revised,
 						},
 					});
 
 					if (projectId) {
-						const updateSelectedProject = revised.find((f) => f.id == projectId);
+						const updateSelectedProject = _revised.find((f) => f.id == projectId);
 						setMain((s) => ({ ...s, selectedProject: updateSelectedProject }));
 					}
 
-					const revisedStatuses = calculateStatusCounts(revised);
-
 					setMain((s) => ({
 						...s,
-						revisedStatuses,
+						revisedStatuses: calculateStatusCounts(_revised),
 						isLoading: { ...s.isLoading, supportData: false },
 					}));
 					setMounted((s) => ({ ...s, mainComponent: true }));
@@ -875,12 +878,12 @@ export default function Projects({ presetStatus, setModuleProps }) {
 	}, [main.workFrequency, uiWorkFrequencyMenuList]);
 
 	const uiHeaders = useCallback(() => {
-		return Object.values(ProjectsHeaders).map((header, i) => {
+		return Object.values(ProjectsHeaders).filter((f) => f !== ProjectsHeaders.Quote).map((header, i) => {
 			const showArrow = header == main.sort.column ? "visible" : "invisible";
 			const sortIcon = main.sort.isAscending ? faSortAmountDesc : faSortAmountAsc;
 
 			return (
-				<span className="w-[16.66%] space-x-1 cursor-pointer text-center text-white font-medium-10" onClick={() => setSort(header)} key={i}>
+				<span className="w-[20%] space-x-1 cursor-pointer text-center text-white font-medium-10" onClick={() => setSort(header)} key={i}>
 					<span>{header}</span>
 					<span className={showArrow}>
 						<FontAwesomeIcon className="text-white" icon={sortIcon} />
@@ -1374,7 +1377,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 
 	const uiRows = useCallback(
 		(row) => {
-			const style = `flex flex-col w-[16.66%] justify-center items-center text-center`;
+			const style = `flex flex-col w-[20%] justify-center items-center text-center`;
 			const childStyle = "flex w-full justify-center items-center";
 
 			const parentLabelStyle = childStyle + " font-bold-12";
@@ -1458,7 +1461,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 						<AvatarCircle names={teams} />
 					</span>
 
-					<span className={`${style} font-bold-12`}>{MyGlobal.FormatCurrency(row.quote)}</span>
+					{/* <span className={`${style} font-bold-12`}>{MyGlobal.FormatCurrency(row.quote)}</span> */}
 					<span className={style}>{uiStatusMenu(row)}</span>
 				</div>
 			);

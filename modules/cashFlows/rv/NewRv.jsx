@@ -4,7 +4,7 @@ import axios from "axios";
 import dayjs from "dayjs";
 import jsPDF from "jspdf";
 import Tippy from "@tippyjs/react";
-import html2canvas from "html2canvas";
+import html2canvas from "html2canvas-pro";
 
 import { QRCode } from "react-qrcode-logo";
 import { useEffect, useState } from "react";
@@ -55,6 +55,7 @@ export default function NewRv({ project, reload, unmount }) {
 			termsConditions: "",
 			initials: "",
 		},
+		showClientNameInsteadOfCompany: false,
 		particulars: [
 			{
 				amount: "",
@@ -138,6 +139,15 @@ export default function NewRv({ project, reload, unmount }) {
 		}
 	}
 
+	function getClientDetails() {
+		let name = "";
+
+		const client = api?.clients?.find((f) => f.id == project?.client_id);
+		if (typeof client === "object") name = `M/S ${client.name}`;
+
+		return name;
+	}
+
 	function downloadPdf() {
 		if (totalPendingAmount === 0 && totalParticularsAmount === 0 && main.totalAmountReceived === 0) {
 			MyGlobal.ShowErrorToast("Cannot generate a reimbursement voucher of 0.");
@@ -158,6 +168,7 @@ export default function NewRv({ project, reload, unmount }) {
 
 			rvBody.style.height = "auto";
 			rvBody.style.overflow = "visible";
+			document.getElementById("btnShowClientCompanyName").style.display = "none";
 
 			html2canvas(rvBody, { scale: 2, scrollX: 0, scrollY: 0 })
 				.then((c) => {
@@ -205,6 +216,7 @@ export default function NewRv({ project, reload, unmount }) {
 				.finally(() => {
 					rvBody.style.height = originalStyle.height;
 					rvBody.style.overflow = originalStyle.overflow;
+					document.getElementById("btnShowClientCompanyName").style.display = "block";
 				});
 		}
 	}
@@ -582,10 +594,15 @@ export default function NewRv({ project, reload, unmount }) {
 			_address = address.length > 95 ? `${address.substring(0, 95)}...` : address;
 		}
 
+		const selectedClientName = getClientDetails();
+
 		return (
 			<div className="flex flex-col w-full h-33.75 p-3 justify-start items-center rounded logo-green-border logo-green-background-transparent-01">
-				<span className="w-full text-left font-medium-12 logo-green-text">Reimbursing Party</span>
-				<span className="w-full text-left font-medium-14">{name === "null" ? "" : name}</span>
+				<div className="flex w-full space-x-2 items-baseline">
+					<span className="text-left font-medium-12 logo-green-text">Reimbursing Party</span>
+					<button id="btnShowClientCompanyName" className="cursor-pointer border-none italic! text-xs text-blue-500" onClick={() => setMain((s) => ({ ...s, showClientNameInsteadOfCompany: !s.showClientNameInsteadOfCompany }))}>{main.showClientNameInsteadOfCompany ? "Show Company Name" : "Show Client Name"}</button>
+				</div>
+				<span className="w-full text-left font-medium-14">{name === "null" ? "" : main.showClientNameInsteadOfCompany ? selectedClientName : name}</span>
 				<span className="w-full text-left font-regular-10">
 					<Tippy content={<Tooltip text={_address} />} placement="bottom">
 						<span>{_address}</span>

@@ -50,6 +50,19 @@ export const InvoicesHeaders = Object.freeze({
 	Actions: "Actions",
 });
 
+export const InvoicesHeaders2 = Object.freeze({
+	ProjectId: "Project ID",
+	Company: "Company",
+	Projects: "Projects",
+	CreatedAt: "Created At",
+	DueDate: "Due Date",
+	Amount: "Amount",
+	AmountReceived: "Received",
+	AmountPending: "Pending",
+	InvoiceId: "Invoice ID",
+	Actions: "Actions",
+});
+
 export const MappedAffiliatesHeaders = Object.freeze({
 	Name: "Name",
 	Paid: "Paid",
