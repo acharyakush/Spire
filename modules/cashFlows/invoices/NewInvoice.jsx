@@ -204,7 +204,9 @@ export default function NewInvoice({ project, reload, unmount }) {
 				const pdfBlob = pdf.output("blob");
 
 				const formData = new FormData();
-				formData.append("file", pdfBlob, `${project.id}.pdf`);
+				formData.append("file", pdfBlob, `${fileName}.pdf`);
+
+				document.getElementById("btnShowClientCompanyName").style.display = "block";
 
 				return axios.post(ApiEndpoints.Invoices.UploadInvoice, formData, {
 					headers: { "Content-Type": "multipart/form-data" },
@@ -214,7 +216,6 @@ export default function NewInvoice({ project, reload, unmount }) {
 			.finally(() => {
 				invoiceBody.style.height = originalStyle.height;
 				invoiceBody.style.overflow = originalStyle.overflow;
-				document.getElementById("btnShowClientCompanyName").style.display = "block";
 
 				setLoading((s) => ({ ...s, downloadPdf: false }));
 			});

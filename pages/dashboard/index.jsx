@@ -74,17 +74,19 @@ export default function Dashboard({ setModuleProps }) {
 	// UI Components
 
 	function uiInquiriesRow() {
+		const showInquiryAmount = MyGlobal.IsUserAdministrator();
+		const width = showInquiryAmount ? "w-1/5" : "w-full";
+
 		return (
 			<div className="flex w-full p-2.5 space-x-10 justify-between items-center-safe">
-				<div className="flex w-1/5 justify-center-safe items-center-safe">
+				<div className={`flex ${width} justify-center-safe items-center-safe`}>
 					<DynamicInquiries inquiries={memoizedInquiries} setModuleProps={setModuleProps} />
 				</div>
-				<div className="flex w-3/5 justify-center-safe items-center-safe">
+				{showInquiryAmount && <><div className="flex w-3/5 justify-center-safe items-center-safe">
 					<DynamicInquiryAmount inquiries={memoizedInquiries} />
-				</div>
-				<div className="flex w-1/5 justify-center-safe items-center-safe">
-					<DynamicPaymentsReceived invoices={memoizedInvoices} />
-				</div>
+				</div><div className={`flex ${width} justify-center-safe items-center-safe`}>
+						<DynamicPaymentsReceived invoices={memoizedInvoices} />
+					</div></>}
 			</div>
 		);
 	}
@@ -103,17 +105,19 @@ export default function Dashboard({ setModuleProps }) {
 	}
 
 	function uiProjectsRow() {
+		const showConfirmedProjects = MyGlobal.IsUserAdministrator();
+		const width = showConfirmedProjects ? "w-1/5" : "w-full";
+
 		return (
 			<div className="flex w-full px-2.5 space-x-10 justify-between items-center-safe">
-				<div className="flex w-1/5 justify-center-safe items-center-safe">
+				<div className={`flex ${width} justify-center-safe items-center-safe`}>
 					<DynamicProjects projects={memoizedProjects} setModuleProps={setModuleProps} />
 				</div>
-				<div className="flex w-3/5 justify-center-safe items-center-safe">
+				{showConfirmedProjects && <><div className="flex w-3/5 justify-center-safe items-center-safe">
 					<DynamicConfirmedProjects projects={memoizedProjects} />
-				</div>
-				<div className="flex w-1/5 justify-center-safe items-center-safe">
-					<DynamicPendingPayments invoices={memoizedInvoices.pending} />
-				</div>
+				</div><div className={`flex ${width} justify-center-safe items-center-safe`}>
+						<DynamicPendingPayments invoices={memoizedInvoices.pending} />
+					</div></>}
 			</div>
 		);
 	}
@@ -139,7 +143,7 @@ export default function Dashboard({ setModuleProps }) {
 			{MyGlobal.IsUserAdministrator() && uiStaffProjectsRow()}
 			{MyGlobal.HasPermission(DerivedModules.ShowProjectsInDashboard) && uiProjectsRow()}
 			{MyGlobal.HasPermission(DerivedModules.ShowInquiriesInDashboard) && uiInquiriesRow()}
-			{uiInvoiceAndRv()}
+			{MyGlobal.IsUserAdministrator() && uiInvoiceAndRv()}
 		</div>
 	);
 }

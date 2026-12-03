@@ -206,7 +206,9 @@ export default function NewRv({ project, reload, unmount }) {
 
 					const pdfBlob = pdf.output("blob");
 					const formData = new FormData();
-					formData.append("file", pdfBlob, `${project.id}.pdf`);
+					formData.append("file", pdfBlob, `${fileName}.pdf`);
+
+					document.getElementById("btnShowClientCompanyName").style.display = "block";
 
 					return axios.post(ApiEndpoints.Rv.UploadRv, formData, {
 						headers: { "Content-Type": "multipart/form-data" },
@@ -216,7 +218,6 @@ export default function NewRv({ project, reload, unmount }) {
 				.finally(() => {
 					rvBody.style.height = originalStyle.height;
 					rvBody.style.overflow = originalStyle.overflow;
-					document.getElementById("btnShowClientCompanyName").style.display = "block";
 				});
 		}
 	}

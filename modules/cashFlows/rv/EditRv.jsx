@@ -211,7 +211,7 @@ export default function EditRv({ project, reload, unmount }) {
 
 					const pdfBlob = pdf.output("blob");
 					const formData = new FormData();
-					formData.append("file", pdfBlob, `${project.id}.pdf`);
+					formData.append("file", pdfBlob, `${fileName}.pdf`);
 
 					document.getElementById("btnShowClientCompanyName").style.display = "block";
 
