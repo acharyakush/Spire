@@ -4,14 +4,18 @@
 
 import axios from "axios";
 import dayjs from "dayjs";
+import dynamic from "next/dynamic";
 import SlotCounter from "react-slot-counter";
-import { ApiEndpoints, BaseModules, Statuses } from "@/utilities/constants";
 
 import { useEffect, useState } from "react";
 import { MyGlobal } from "@/utilities/global";
 import { BadgeLarge2 } from "@/components/Elements";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ApiEndpoints, BaseModules, Statuses } from "@/utilities/constants";
 import { faCalendarCheck, faCalendarPlus, faCalendarWeek, faCalendarXmark, faCheckDouble, faCirclePause, faFaceGrinStars, faLock, faUnlock } from "@fortawesome/free-solid-svg-icons";
+
+
+const DynamicStaffsProjects = dynamic(() => import("./dashboard/TeamsProject"), { ssr: false });
 
 export default function MySpace({ setModuleProps }) {
 	// Business Logic
@@ -23,9 +27,22 @@ export default function MySpace({ setModuleProps }) {
 		tasks: { overdue: 0, today: 0, tomorrow: 0, total: 0, upcoming: 0 },
 	});
 
-	const today = dayjs();
+	const [staffsActiveProjects, setStaffsActiveProjects] = useState([]);
+
 	const inquiriesStatus = Statuses.Inquiries;
 	const projectsStatus = Statuses.Projects;
+
+	async function getStaffsActiveProjects() {
+		try {
+			const response = await axios.get(ApiEndpoints.GetTeamsActiveProjects, MyGlobal.GetHeaders());
+
+			if (response.status === 200) {
+				setStaffsActiveProjects(response.data);
+			}
+		} catch (error) {
+			MyGlobal.HandleErrors(error, "Dashboard => Get Staffs Active Project");
+		}
+	}
 
 	// Functions
 	function getBackgroundAndIcon(status) {
@@ -81,10 +98,7 @@ export default function MySpace({ setModuleProps }) {
 
 			if (response.status == 200) {
 				const inquiriesCount = { closed: 0, confirmed: 0, hold: 0, my: 0, open: 0, total: response.data.inquiries.length };
-
 				const projectsCount = { active: 0, closed: 0, completed: 0, hold: 0, my: 0, total: response.data.projects.length };
-
-				const tasksCount = { overdue: 0, today: 0, tomorrow: 0, total: response.data.tasks.length, upcoming: 0 };
 
 				for (const i of response.data.inquiries) {
 					if (i.status == inquiriesStatus.Closed) {
@@ -118,27 +132,11 @@ export default function MySpace({ setModuleProps }) {
 					}
 				}
 
-				for (const t of response.data.tasks) {
-					const dueDate = dayjs(t.due_on);
-
-					if (dueDate.isBefore(today, "date")) {
-						tasksCount.overdue++;
-					} else if (dueDate.isSame(today, "date")) {
-						tasksCount.today++;
-					} else if (dueDate.isSame(today.add(1, "day"), "date")) {
-						tasksCount.tomorrow++;
-					} else if (dueDate.isAfter(today.add(1, "day"), "date")) {
-						if (t.is_completed == 0) {
-							tasksCount.upcoming++;
-						}
-					}
-				}
 
 				setMain((s) => ({
 					...s,
 					inquiries: inquiriesCount,
 					projects: projectsCount,
-					tasks: tasksCount,
 				}));
 			}
 		} catch (error) {
@@ -212,19 +210,8 @@ export default function MySpace({ setModuleProps }) {
 						</div>
 					</div>
 				</div>
-				<div className="flex flex-col w-1/2 justify-between items-end">
-					<div className="flex w-4/5 space-x-2.5 justify-start items-center font-bold-24 primary-text anim slide-in-down">
-						<span>{BaseModules.Tasks}</span>
-						<BadgeLarge2>
-							<SlotCounter value={main.tasks.total} />
-						</BadgeLarge2>
-					</div>
-					<div className="w-4/5 pt-2.5 space-y-5 columns-2 gap-x-5">
-						{uiTasks("Overdue")}
-						{uiTasks("Today")}
-						{uiTasks("Tomorrow")}
-						{uiTasks("Upcoming")}
-					</div>
+				<div className="flex flex-col w-1/2 justify-between items-start">
+					<DynamicStaffsProjects data={staffsActiveProjects} />
 				</div>
 			</div>
 		);
@@ -274,50 +261,9 @@ export default function MySpace({ setModuleProps }) {
 		);
 	}
 
-	function uiTasks(key) {
-		const aesthetics = getBackgroundAndIcon(key);
-
-		const _key = String(key).toLowerCase();
-		const value = main.tasks[_key];
-
-		let effect = "";
-		let zoomRotate = "";
-
-		if (key === "Overdue") {
-			effect = "anim fade-in-top-left";
-			zoomRotate = "zoom-rotate-right";
-		} else if (key === "Today") {
-			effect = "anim fade-in-bottom-left";
-			zoomRotate = "zoom-rotate-left";
-		} else if (key === "Tomorrow") {
-			effect = "anim fade-in-top-right";
-			zoomRotate = "zoom-rotate-left";
-		} else {
-			effect = "anim fade-in-bottom-right";
-			zoomRotate = "zoom-rotate-right";
-		}
-
-		const wrapper = `flex w-full text-white cursor-pointer ${effect}`;
-
-		return (
-			<div className={wrapper} onClick={() => setModuleProps("projectsOrTasks", `MySpace${key}`)}>
-				<div className={`flex w-full py-6 justify-between items-center rounded-2xl shadow-xl ${zoomRotate} ${aesthetics.background}`}>
-					<div className="py-4 px-8 rounded-r-full shadow-2xl gray-background-transparent-02">
-						<FontAwesomeIcon className="text-white" icon={aesthetics.icon} size="xl" />
-					</div>
-					<div className="flex flex-col px-8 justify-center items-center">
-						<span className="tracking-widest uppercase font-medium-8 light-gray-text">{key}</span>
-						<span className="font-bold-28">
-							<SlotCounter value={value} />
-						</span>
-					</div>
-				</div>
-			</div>
-		);
-	}
-
 	// Hooks
 	useEffect(() => {
+		getStaffsActiveProjects();
 		getSupportData();
 	}, []);
 

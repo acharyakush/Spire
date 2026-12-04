@@ -56,6 +56,7 @@ export const ApiEndpoints = Object.freeze({
 	}),
 	Dashboard: "api/dashboard/getSupportData",
 	GetStaffsActiveProjects: "api/dashboard/getStaffsActiveProjects",
+	GetTeamsActiveProjects: "api/dashboard/getTeamsActiveProjects",
 	GetMySpace: "api/dashboard/getMySpaceData",
 	Employees: Object.freeze({
 		AddEmployee: "api/employees/addEmployee",

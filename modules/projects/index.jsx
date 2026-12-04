@@ -32,7 +32,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 
 	const [showGoToTopOrb, setShowGoToTopOrb] = useState(false);
 	const [showRetainershipMenu, setShowRetainershipMenu] = useState(false);
-	const [api, setApi] = useState({ notes: [], projects: { data: [], copy: [] } });
+	const [api, setApi] = useState({ notes: [], projects: { all: [], data: [], copyUnfiltered: [], copy: [] } });
 	const [shouldRestoreScrollPosition, setShouldRestoreScrollPosition] = useState(false);
 
 	const [main, setMain] = useState({
@@ -414,12 +414,16 @@ export default function Projects({ presetStatus, setModuleProps }) {
 					const _revised = revised.filter((f) => {
 						if (f?.teams_data?.length === 1 && f?.teams_data?.[0]?.id === "A2") return false;
 						return true;
-					})
+					});
+
+					console.log(revised.filter((f) => f?.teams === "A2" || f?.teams?.includes("A2")))
 
 					setApi({
 						notes: response.data.notes,
 						projects: {
+							all: revised,
 							copy: _revised,
+							copyUnfiltered: revised.filter((f) => f?.teams === "A2" || f?.teams?.includes("A2")),
 							data: _revised,
 						},
 					});
@@ -531,6 +535,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 	}, [api.projects.copy, main.findText, statuses]);
 
 	const getSelectedProjectData = useCallback(() => {
+		if (main.selectedStaff.id === "A2") return api.projects.copyUnfiltered
 		let source = [];
 
 		if (!api.projects.copy.length) return source;
@@ -620,7 +625,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 		});
 
 		return filtered;
-	}, [api.projects.copy, main.activeModule.name, main.filter, main.findText, statuses, main.selectedStaff, aggregatedProjects, filters.financialYear, getFinancialYearFromDate, main.workFrequency]);
+	}, [api.projects.copy, api.projects.copyUnfiltered, main.activeModule.name, main.filter, main.findText, statuses, main.selectedStaff, aggregatedProjects, filters.financialYear, getFinancialYearFromDate, main.workFrequency]);
 
 	const filteredProjects = useMemo(() => {
 		return getSelectedProjectData();
@@ -751,14 +756,14 @@ export default function Projects({ presetStatus, setModuleProps }) {
 	// UI Component Optimizations
 	const getRowsCount = useCallback(() => {
 		const filteredCount = filteredProjects.length;
-		const totalCount = api.projects.copy.length;
+		const totalCount = api.projects.all.length;
 
 		if (filteredCount !== totalCount) {
 			return `${filteredCount} / ${totalCount}`;
 		} else {
 			return filteredCount;
 		}
-	}, [filteredProjects.length, api.projects.copy.length]);
+	}, [filteredProjects.length, api.projects.copy.length, api.projects.all.length]);
 
 	const getIconOrBadge = useCallback(() => {
 		if (main.isLoading.supportData) {
@@ -1095,7 +1100,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 		const wrapper = "flex w-full h-7.5 px-2 space-x-2 items-center font-regular-10 gray-text cursor-pointer";
 
 		return (
-			<Menu as="div" className="flex w-41 h-7.5 justify-center items-center relative rounded shadow contrast-background full-border">
+			<Menu as="div" className="flex w-45 h-7.5 justify-center items-center relative rounded shadow contrast-background full-border">
 				<MenuButton className={wrapper}>
 					<FontAwesomeIcon className="primary-text" icon={faUserAlt} />
 					<span className="gray-text">{main.selectedStaff.fullName || "Team"}</span>
@@ -1151,7 +1156,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 
 	function uiFinancialYear() {
 		return (
-			<Menu as="div" className="flex w-35 justify-center-safe items-center-safe relative">
+			<Menu as="div" className="flex w-45 justify-center-safe items-center-safe relative">
 				<MenuButton className="flex w-full h-7.5 px-2.5 justify-between items-center-safe focus:outline-none relative z-40 cursor-pointer rounded shadow contrast-background font-regular-10">
 					<div className="flex space-x-2.5 items-center-safe">
 						<FontAwesomeIcon className="primary-text" icon={faCalendar} size="sm" />

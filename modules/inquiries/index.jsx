@@ -20,7 +20,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { ApiEndpoints, BaseModules, DerivedModules, Statuses } from "@/utilities/constants";
 import { AvatarCircle, Badge, BadgeSmall, BadgeSmallWithBackground, Tooltip } from "@/components/Elements";
-import { faCalendar, faCheckCircle, faChevronDown, faDownload, faFileDownload, faFilterCircleXmark, faIndianRupee, faInfoCircle, faMultiply, faPen, faPlaneUp, faPlus, faReceipt, faSearch, faSortAmountAsc, faSortAmountDesc } from "@fortawesome/free-solid-svg-icons";
+import { faCalendar, faCheckCircle, faChevronDown, faDownload, faFileDownload, faFilterCircleXmark, faIndianRupee, faInfoCircle, faMultiply, faPen, faPlaneUp, faPlus, faReceipt, faSearch, faSortAmountAsc, faSortAmountDesc, faUsers } from "@fortawesome/free-solid-svg-icons";
 
 const DynNotes = dynamic(() => import("./Notes"), { ssr: false });
 const DynNewInquiry = dynamic(() => import("./NewInquiry"), { ssr: false });
@@ -47,6 +47,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		to: "",
 		search: "",
 		status: presetStatus ? String(presetStatus).replace("MySpace", "") : "Open",
+		team: "",
 	});
 
 	const [inquiries, setInquiries] = useState({ copy: [], copyUnfiltered: [], data: [] });
@@ -247,21 +248,23 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		});
 	}
 
-
 	function doFiltering(data = []) {
-		const { from, to, search, status } = filter;
 
-		const isSearchFilterActive = Boolean(search);
+		const { from, to, search, status, team } = filter;
+
+		const isSearchFilterActive = Boolean(search?.trim());
 		const isDateFilterActive = Boolean(from && to);
+		const isStatusFilterActive = Boolean(main.isStatus && status);
+		const isTeamFilterActive = Boolean(team);
 
-		const lowerText = String(search).toLowerCase();
+		const lowerText = String(search || "").toLowerCase().trim();
 
 		const startDate = isDateFilterActive
-			? new Date(from).getTime()
+			? new Date(from).setHours(0, 0, 0, 0)
 			: null;
 
 		const endDate = isDateFilterActive
-			? new Date(to).getTime()
+			? new Date(to).setHours(23, 59, 59, 999)
 			: null;
 
 		const searchableFields = [
@@ -282,13 +285,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 
 		return data.filter((f) => {
 
-			// Keep inquiry if it has at least one active follow-up
-			const hasActiveFollowUp = f.follow_ups_data?.some(
-				(user) => user.employment_status !== "Inactive"
-			);
-
-			if (!hasActiveFollowUp) return false;
-
+			// 1. Date filter
 			if (isDateFilterActive) {
 				const entryTime = new Date(f.entry_date).getTime();
 
@@ -301,23 +298,32 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 				}
 			}
 
-			if (!isSearchFilterActive && main.isStatus && status) {
-				if (f.status !== status) return false;
+			// 2. Status filter
+			if (isStatusFilterActive && f.status !== status) {
+				return false;
 			}
 
+			// 3. Search filter
 			if (isSearchFilterActive) {
-				const match = searchableFields.some((s) => {
-					const value = f[s];
+				const match = searchableFields.some((field) => {
+					const value = f[field];
 
-					return value &&
+					return value != null &&
 						String(value).toLowerCase().includes(lowerText);
 				});
 
 				if (!match) return false;
+			}
 
-				if (main.isStatus && status && f.status !== status) {
-					return false;
-				}
+			// 4. Team filter
+			if (isTeamFilterActive) {
+				const followUps = String(f.follow_ups || "")
+					.split(",")
+					.map((name) => name.trim().toLowerCase());
+
+				const match = followUps.includes(team.trim().toLowerCase());
+
+				if (!match) return false;
 			}
 
 			return true;
@@ -453,11 +459,9 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 
 				const inactiveUsers = [];
 
-				filtered.forEach((fe) => {
-					fe.follow_ups_data.forEach((fe1) => {
-						if (fe1.employment_status === "Inactive") {
-							if (!inactiveUsers.includes(fe1.id)) inactiveUsers.push(fe1.id);
-						}
+				revisedCopy.forEach((f) => {
+					f.follow_ups_data.forEach((f1) => {
+						if (f1.employment_status === "Inactive" && !inactiveUsers.find((f) => !f[f.id])) inactiveUsers.push({ [f1.id]: f1 });
 					});
 				});
 
@@ -467,7 +471,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					)
 				);
 
-				setInquiries({ copy: revisedCopy, data: _filtered });
+				setInquiries({ copy: revisedCopy, copyUnfiltered: revisedCopy, data: _filtered });
 				setMain((s) => ({ ...s, revisedStatuses, inactiveUsers }));
 			}
 		} catch (error) {
@@ -806,7 +810,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 	}
 
 	function uiClearFilter() {
-		const visibility = filter.status ? "visible" : "invisible";
+		const visibility = filter.status || filter.team ? "visible" : "invisible";
 		const style = "cursor-pointer outline-none focus:outline-none red-text " + visibility;
 
 		return (
@@ -814,7 +818,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 				className={style}
 				icon={faFilterCircleXmark}
 				onClick={() => {
-					setFilter((s) => ({ ...s, status: "" }));
+					setFilter((s) => ({ ...s, status: "", team: "" }));
 					setMain((s) => ({ ...s, isStatus: false }));
 					setInquiries((s) => ({ ...s, data: mergeInquiriesAndNotesById(inquiries.copy) }));
 				}}
@@ -857,6 +861,49 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 				</Tippy>
 			</div>
 		);
+	}
+
+	function uiTeam(source) {
+		const topPosition = source === "orb" ? "bottom-full" : "top-full";
+		const style = `absolute w-full ${topPosition} mb-2 rounded z-50 contrast-background shadow`;
+
+		return (
+			<Menu as="div" className="flex w-40 h-7.5 justify-center items-center relative rounded shadow contrast-background full-border">
+				<MenuButton className="flex w-full h-7.5 px-2 justify-between items-center font-regular-10 gray-text cursor-pointer">
+					<div className="flex space-x-2 items-center">
+						<FontAwesomeIcon className="primary-text" icon={faUsers} />
+						<span>{filter.team || "Team"}</span>
+					</div>
+					<FontAwesomeIcon icon={faChevronDown} />
+				</MenuButton>
+				<MenuItems className={style}>{uiTeamList()}</MenuItems>
+			</Menu>
+		);
+	}
+
+	function uiTeamList() {
+		return Object.entries(main.inactiveUsers).map(([key, value], i) => {
+			return Object.values(value).map((m, i) => {
+				const isSelected = m["full_name"] === filter.team;
+				const aesthetics = isSelected ? "primary-background-transparent-01 primary-text" : "contrast-background black-text";
+				const wrapper = `flex w-full p-2 space-x-2.5 justify-between items-center cursor-pointer border-y border-gray-300 ${aesthetics} hovered-rows-white-1`;
+
+				return (
+					<MenuItem
+						as="div"
+						className={wrapper}
+						key={i}
+						onClick={() => {
+							setFilter((s) => ({ ...s, team: m["full_name"] }));
+							setMain((s) => ({ ...s, isStatus: true }));
+						}}>
+						<span className="flex w-full justify-between items-center font-regular-10">
+							<span>{m["full_name"]}</span>
+						</span>
+					</MenuItem>
+				);
+			});
+		});
 	}
 
 	function uiFilter(source) {
@@ -1012,6 +1059,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 							{uiToDate()}
 							{uiSearch()}
 							{uiFilter()}
+							{uiTeam()}
 							<Tippy content={<Tooltip text="Clear filters" />} placement="bottom">
 								{uiClearFilter()}
 							</Tippy>
@@ -1300,7 +1348,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 
 	useEffect(() => {
 		if (mounted.mainComponent) {
-			const filtered = doFiltering(inquiries.copy);
+			const filtered = doFiltering(inquiries.copyUnfiltered);
 			setInquiries((s) => ({ ...s, data: filtered }));
 		}
 	}, [filter, main.isStatus]);
