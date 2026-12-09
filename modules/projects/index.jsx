@@ -883,7 +883,10 @@ export default function Projects({ presetStatus, setModuleProps }) {
 	}, [main.workFrequency, uiWorkFrequencyMenuList]);
 
 	const uiHeaders = useCallback(() => {
-		return Object.values(ProjectsHeaders).filter((f) => f !== ProjectsHeaders.Quote).map((header, i) => {
+		return Object.values(ProjectsHeaders).filter((f) => {
+			if (f === ProjectsHeaders.Quote && !isUserAdministrator) return false;
+			return true;
+		}).map((header, i) => {
 			const showArrow = header == main.sort.column ? "visible" : "invisible";
 			const sortIcon = main.sort.isAscending ? faSortAmountDesc : faSortAmountAsc;
 
@@ -1466,7 +1469,7 @@ export default function Projects({ presetStatus, setModuleProps }) {
 						<AvatarCircle names={teams} />
 					</span>
 
-					{/* <span className={`${style} font-bold-12`}>{MyGlobal.FormatCurrency(row.quote)}</span> */}
+					{isUserAdministrator && <span className={`${style} font-bold-12`}>{MyGlobal.FormatCurrency(row.quote)}</span>}
 					<span className={style}>{uiStatusMenu(row)}</span>
 				</div>
 			);

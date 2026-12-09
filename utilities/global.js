@@ -467,6 +467,7 @@ export const MyGlobal = Object.freeze({
 		if (!payload.length) return "00001";
 
 		const initials = firmObj.initials;
+		console.log(initials)
 
 		const target = payload.filter((f) => {
 			const customIdInitials = String(f.custom_id).split("/").at(0);

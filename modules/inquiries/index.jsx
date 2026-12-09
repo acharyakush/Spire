@@ -108,7 +108,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 	const sortedInquiries = useMemo(() => {
 		const { column, isAscending } = main.sort;
 
-		return [...inquiries.data].filter((f) => f.follow_ups).sort((a, b) => {
+		return [...inquiries.data].sort((a, b) => {
 			const aNextFollowUp = new Date(a.next_follow_up_on);
 			const bNextFollowUp = new Date(b.next_follow_up_on);
 
@@ -249,13 +249,14 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 	}
 
 	function doFiltering(data = []) {
-
 		const { from, to, search, status, team } = filter;
 
 		const isSearchFilterActive = Boolean(search?.trim());
 		const isDateFilterActive = Boolean(from && to);
 		const isStatusFilterActive = Boolean(main.isStatus && status);
-		const isTeamFilterActive = Boolean(team);
+
+		const normalizedTeam = String(team || "").trim().toLowerCase();
+		const isTeamFilterActive = Boolean(normalizedTeam && normalizedTeam !== "all");
 
 		const lowerText = String(search || "").toLowerCase().trim();
 
@@ -288,42 +289,30 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 			// 1. Date filter
 			if (isDateFilterActive) {
 				const entryTime = new Date(f.entry_date).getTime();
-
-				if (
-					isNaN(entryTime) ||
-					entryTime < startDate ||
-					entryTime > endDate
-				) {
-					return false;
-				}
+				if (isNaN(entryTime) || entryTime < startDate || entryTime > endDate) return false
 			}
 
 			// 2. Status filter
-			if (isStatusFilterActive && f.status !== status) {
-				return false;
-			}
+			if (isStatusFilterActive && f.status !== status) return false;
 
 			// 3. Search filter
 			if (isSearchFilterActive) {
 				const match = searchableFields.some((field) => {
 					const value = f[field];
-
-					return value != null &&
-						String(value).toLowerCase().includes(lowerText);
+					return value != null && String(value).toLowerCase().includes(lowerText);
 				});
 
 				if (!match) return false;
 			}
 
 			// 4. Team filter
+			// 4. Team filter
 			if (isTeamFilterActive) {
 				const followUps = String(f.follow_ups || "")
 					.split(",")
-					.map((name) => name.trim().toLowerCase());
+					.map((m) => m.trim().toLowerCase());
 
-				const match = followUps.includes(team.trim().toLowerCase());
-
-				if (!match) return false;
+				if (!followUps.includes(normalizedTeam)) return false;
 			}
 
 			return true;
@@ -447,31 +436,31 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					revised = array;
 				}
 
-				const _revisedCopy = revisedCopy.filter((fe) =>
-					fe.follow_ups_data?.some(
-						(fe1) => fe1.employment_status !== "Inactive"
-					)
-				);
+				const _revisedCopy = revisedCopy.filter((fe) => {
+					if (fe.follow_ups_data?.length) return fe.follow_ups_data?.some((fe1) => fe1.employment_status !== "Inactive")
+					return true;
+				});
 
 				const merged = mergeInquiriesAndNotesById(revised);
-				const revisedStatuses = calculateStatusCounts(_revisedCopy);
+				const revisedStatuses = calculateStatusCounts(revised);
 				const filtered = doFiltering(merged);
 
 				const inactiveUsers = [];
 
 				revisedCopy.forEach((f) => {
-					f.follow_ups_data.forEach((f1) => {
-						if (f1.employment_status === "Inactive" && !inactiveUsers.find((f) => !f[f.id])) inactiveUsers.push({ [f1.id]: f1 });
-					});
+					if (f.follow_ups_data?.length) {
+						f.follow_ups_data.forEach((f1) => {
+							if (f1.employment_status === "Inactive" && !inactiveUsers.find((f) => !f[f.id])) inactiveUsers.push({ [f1.id]: f1 });
+						});
+					}
 				});
 
-				const _filtered = filtered.filter((fe) =>
-					fe.follow_ups_data?.some(
-						(fe1) => fe1.employment_status !== "Inactive"
-					)
-				);
+				const _filtered = filtered.filter((fe) => {
+					if (fe.follow_ups_data?.length) return fe.follow_ups_data?.some((fe1) => fe1.employment_status !== "Inactive")
+					return true;
+				});
 
-				setInquiries({ copy: revisedCopy, copyUnfiltered: revisedCopy, data: _filtered });
+				setInquiries({ copy: revisedCopy, copyUnfiltered: revisedCopy, data: filtered });
 				setMain((s) => ({ ...s, revisedStatuses, inactiveUsers }));
 			}
 		} catch (error) {
@@ -895,7 +884,6 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 						key={i}
 						onClick={() => {
 							setFilter((s) => ({ ...s, team: m["full_name"] }));
-							setMain((s) => ({ ...s, isStatus: true }));
 						}}>
 						<span className="flex w-full justify-between items-center font-regular-10">
 							<span>{m["full_name"]}</span>

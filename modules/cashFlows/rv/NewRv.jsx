@@ -381,6 +381,8 @@ export default function NewRv({ project, reload, unmount }) {
 					};
 				});
 
+				console.log(firmObj.name, response.data.rv, DerivedModules.NewRv, firmObj);
+
 				setMain((s) => ({
 					...s,
 					bank: {
