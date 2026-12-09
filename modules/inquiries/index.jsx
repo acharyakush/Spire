@@ -277,7 +277,6 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 			"reference_id",
 			"reference_name",
 			"follow_ups",
-			"follow_ups_initials",
 			"quote",
 			"status",
 			"notes",
@@ -285,11 +284,10 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		];
 
 		return data.filter((f) => {
-
 			// 1. Date filter
 			if (isDateFilterActive) {
-				const entryTime = new Date(f.entry_date).getTime();
-				if (isNaN(entryTime) || entryTime < startDate || entryTime > endDate) return false
+				const entryTime = f.entry_timestamp ?? new Date(f.entry_date).getTime();
+				if (isNaN(entryTime) || entryTime < startDate || entryTime > endDate) return false;
 			}
 
 			// 2. Status filter
@@ -306,7 +304,6 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 			}
 
 			// 4. Team filter
-			// 4. Team filter
 			if (isTeamFilterActive) {
 				const followUps = String(f.follow_ups || "")
 					.split(",")
@@ -318,7 +315,6 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 			return true;
 		});
 	}
-
 
 	function downloadQuotation(quotationId) {
 		const link = document.createElement("a");
@@ -398,12 +394,15 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					const abc = nextfollowUpOn?.filter((f) => f.next_follow_up_on);
 					abc?.sort((a, b) => b.id - a.id);
 
+					const parsedEntryDate = dayjs(obj.entry_date);
+
 					const data = {
 						...obj,
 						client_id_and_name: `${obj.client_id} - ${clientName}`,
 						client_name: clientName,
 						entry_by_id_and_name: `${obj.entry_by_id} - ${entryBy}`,
-						entry_date: dayjs(obj.entry_date).format("DD MMM, YYYY"),
+						entry_date: parsedEntryDate.format("DD MMM, YYYY"),
+						entry_timestamp: parsedEntryDate.isValid() ? parsedEntryDate.valueOf() : NaN,
 						entry_by_name: entryBy,
 						follow_ups: followUps,
 						follow_ups_data: MyGlobal.GetFullDetailsFromIds(obj.follow_ups),
@@ -436,12 +435,8 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 					revised = array;
 				}
 
-				const _revisedCopy = revisedCopy.filter((fe) => {
-					if (fe.follow_ups_data?.length) return fe.follow_ups_data?.some((fe1) => fe1.employment_status !== "Inactive")
-					return true;
-				});
-
-				const merged = mergeInquiriesAndNotesById(revised);
+				const merged = mergeInquiriesAndNotesById(revised, supportData.notes);
+				const mergedCopy = mergeInquiriesAndNotesById(revisedCopy, supportData.notes);
 				const revisedStatuses = calculateStatusCounts(revised);
 				const filtered = doFiltering(merged);
 
@@ -450,17 +445,12 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 				revisedCopy.forEach((f) => {
 					if (f.follow_ups_data?.length) {
 						f.follow_ups_data.forEach((f1) => {
-							if (f1.employment_status === "Inactive" && !inactiveUsers.find((f) => !f[f.id])) inactiveUsers.push({ [f1.id]: f1 });
+							if (f1.employment_status === "Inactive" && !inactiveUsers.find((u) => u[f1.id])) inactiveUsers.push({ [f1.id]: f1 });
 						});
 					}
 				});
 
-				const _filtered = filtered.filter((fe) => {
-					if (fe.follow_ups_data?.length) return fe.follow_ups_data?.some((fe1) => fe1.employment_status !== "Inactive")
-					return true;
-				});
-
-				setInquiries({ copy: revisedCopy, copyUnfiltered: revisedCopy, data: filtered });
+				setInquiries({ copy: mergedCopy, copyUnfiltered: mergedCopy, data: filtered });
 				setMain((s) => ({ ...s, revisedStatuses, inactiveUsers }));
 			}
 		} catch (error) {
@@ -592,7 +582,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 			fullTotal += Number(i.quote);
 		}
 
-		if (filter.from || filter.to || filter.search || filter.status) {
+		if (filter.from || filter.to || filter.search || filter.status || filter.team) {
 			return MyGlobal.ThousandSeparator(total) + " / " + MyGlobal.ThousandSeparator(fullTotal);
 		}
 
@@ -660,12 +650,12 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 		return MyGlobal.StripHtmlTags(result);
 	}
 
-	function mergeInquiriesAndNotesById(inquiries) {
-		if (!inquiries.length || !api.notes.length) return inquiries;
+	function mergeInquiriesAndNotesById(inquiries, notesList = api.notes) {
+		if (!inquiries.length || !notesList.length) return inquiries;
 
 		const notesMap = {};
 
-		api.notes.forEach((fe) => {
+		notesList.forEach((fe) => {
 			if (!notesMap[fe.inquiry_id]) {
 				notesMap[fe.inquiry_id] = fe.content;
 			} else {
@@ -691,7 +681,7 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 	}
 
 	function setInputs(key, value) {
-		if (key === "from" || key === "to" || key === "search") {
+		if (key === "from" || key === "to" || key === "search" || key === "status" || key === "team") {
 			setFilter((s) => ({ ...s, [key]: value }));
 		} else {
 			setMain((s) => ({ ...s, [key]: value }));
@@ -809,7 +799,6 @@ export default function Inquiries({ presetStatus, setModuleProps }) {
 				onClick={() => {
 					setFilter((s) => ({ ...s, status: "", team: "" }));
 					setMain((s) => ({ ...s, isStatus: false }));
-					setInquiries((s) => ({ ...s, data: mergeInquiriesAndNotesById(inquiries.copy) }));
 				}}
 			/>
 		);
